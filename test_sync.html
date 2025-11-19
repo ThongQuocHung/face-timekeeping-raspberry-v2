@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Odoo Sync</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        button {
+            padding: 15px 30px;
+            font-size: 16px;
+            margin: 10px;
+            cursor: pointer;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        #result {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 5px;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔄 Odoo Sync Dashboard</h1>
+    
+    <h3>Test kết nối:</h3>
+    <button onclick="testConnection()">🔍 Test Connection</button>
+    
+    <h3>Đồng bộ dữ liệu:</h3>
+    <button onclick="syncEmployees()">👥 Đồng bộ Nhân viên</button>
+    <button onclick="syncAttendance(2)">📅 Đồng bộ Attendance (2 ngày)</button>
+    <button onclick="syncAttendance(7)">📅 Đồng bộ Attendance (7 ngày)</button>
+    
+    <h3>Xử lý:</h3>
+    <button onclick="processDaily()">⚙️ Xử lý cuối ngày</button>
+    
+    <h3>Kết quả:</h3>
+    <div id="result">Nhấn nút để bắt đầu...</div>
+
+    <script>
+        const API_URL = 'http://localhost:5000';
+        
+        async function showResult(url, options = {}) {
+            const resultDiv = document.getElementById('result');
+            resultDiv.textContent = '⏳ Đang xử lý...';
+            
+            try {
+                const response = await fetch(url, options);
+                const data = await response.json();
+                resultDiv.textContent = JSON.stringify(data, null, 2);
+                
+                if (data.success) {
+                    resultDiv.style.background = '#d4edda';
+                    resultDiv.style.color = '#155724';
+                } else {
+                    resultDiv.style.background = '#f8d7da';
+                    resultDiv.style.color = '#721c24';
+                }
+            } catch (error) {
+                resultDiv.textContent = '❌ Lỗi: ' + error.message;
+                resultDiv.style.background = '#f8d7da';
+                resultDiv.style.color = '#721c24';
+            }
+        }
+        
+        function testConnection() {
+            showResult(`${API_URL}/api/sync/test`);
+        }
+        
+        function syncEmployees() {
+            showResult(`${API_URL}/api/sync/employees`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'}
+            });
+        }
+        
+        function syncAttendance(days) {
+            showResult(`${API_URL}/api/sync/attendance`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({days: days})
+            });
+        }
+        
+        function processDaily() {
+            showResult(`${API_URL}/api/process-daily`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'}
+            });
+        }
+    </script>
+</body>
+</html>

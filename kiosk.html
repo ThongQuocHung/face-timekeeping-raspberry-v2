@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chấm công tự động</title>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 5px;
+        }
+        
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .main-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            position: relative;
+        }
+        
+        .video-container {
+            position: relative;
+            max-width: 900px;
+            width: 100%;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+            background: black;
+        }
+        
+        #video {
+            width: 100%;
+            display: block;
+        }
+
+        #canvas {
+            display: none;
+        }
+        
+        .fps-counter {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(0,0,0,0.8);
+            color: #48bb78;
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 1.1em;
+            z-index: 10;
+        }
+        
+        .recognition-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(to top, rgba(0,0,0,0.9), transparent);
+            padding: 30px;
+            z-index: 5;
+        }
+        
+        .recognition-status {
+            text-align: center;
+            color: white;
+        }
+        
+        .status-text {
+            font-size: 1.8em;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+        
+        .status-detail {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .success-animation {
+            animation: successPulse 0.6s ease-in-out;
+        }
+        
+        @keyframes successPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        .attendance-toast {
+            position: fixed;
+            top: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: white;
+            padding: 20px 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .attendance-toast.show {
+            opacity: 1;
+        }
+        
+        .toast-content {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .toast-icon {
+            font-size: 3em;
+        }
+        
+        .toast-text {
+            text-align: left;
+        }
+        
+        .toast-name {
+            font-size: 1.5em;
+            font-weight: 700;
+            color: #2d3748;
+            margin-bottom: 5px;
+        }
+        
+        .toast-time {
+            font-size: 1em;
+            color: #718096;
+        }
+        
+        .footer {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            color: white;
+            padding: 15px;
+            text-align: center;
+            font-size: 0.9em;
+        }
+        
+        .loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            z-index: 9999;
+        }
+        
+        .loading-spinner {
+            width: 60px;
+            height: 60px;
+            border: 6px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+            margin-bottom: 20px;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .loading-text {
+            font-size: 1.5em;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div id="loadingScreen" class="loading-screen">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">Đang khởi động camera...</div>
+    </div>
+    
+    <div class="header">
+        <h1>🎯 HỆ THỐNG CHẤM CÔNG TỰ ĐỘNG</h1>
+        <p>Đứng trước camera để chấm công</p>
+    </div>
+    
+    <div class="main-container">
+        <div class="video-container">
+            <div class="fps-counter" id="fpsCounter">FPS: 0</div>
+            <video id="video" autoplay muted playsinline></video>
+            <canvas id="canvas"></canvas>
+            
+            <div class="recognition-overlay">
+                <div class="recognition-status">
+                    <div class="status-text" id="statusText">🔍 Đang quét...</div>
+                    <div class="status-detail" id="statusDetail">Hãy đứng trước camera</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="attendanceToast" class="attendance-toast">
+        <div class="toast-content">
+            <div class="toast-icon">✅</div>
+            <div class="toast-text">
+                <div class="toast-name" id="toastName"></div>
+                <div class="toast-time" id="toastTime"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:5000/api';
+        
+        let video = document.getElementById('video');
+        let canvas = document.getElementById('canvas');
+        let ctx = canvas.getContext('2d');
+        let recognizedPerson = null;
+        let lastAttendanceTime = {};
+        let isRecognizing = false;
+        let recognitionInterval = null;
+        let renderAnimationId = null;
+        let lastFaceLocation = null;
+        
+        // FPS Counter
+        let fps = 0;
+        let lastFrameTime = Date.now();
+        let frameCount = 0;
+        
+        function updateFPS() {
+            frameCount++;
+            const now = Date.now();
+            const elapsed = now - lastFrameTime;
+            
+            if (elapsed >= 1000) {
+                fps = Math.round((frameCount * 1000) / elapsed);
+                document.getElementById('fpsCounter').textContent = `FPS: ${fps}`;
+                frameCount = 0;
+                lastFrameTime = now;
+            }
+        }
+        
+        async function startSystem() {
+            try {
+                // Kiểm tra API
+                const response = await fetch(`${API_URL}/health`);
+                if (!response.ok) {
+                    throw new Error('API không hoạt động');
+                }
+                
+                // Bật camera
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 },
+                        frameRate: { ideal: 30 }
+                    } 
+                });
+                video.srcObject = stream;
+                
+                video.addEventListener('loadedmetadata', () => {
+                    canvas.width = video.videoWidth;
+                    canvas.height = video.videoHeight;
+                    
+                    // Ẩn loading screen
+                    document.getElementById('loadingScreen').style.display = 'none';
+                    
+                    // Bắt đầu nhận diện
+                    renderVideo();
+                    startRecognition();
+                });
+                
+            } catch (error) {
+                document.getElementById('loadingScreen').innerHTML = `
+                    <div style="text-align: center;">
+                        <div style="font-size: 4em; margin-bottom: 20px;">❌</div>
+                        <div class="loading-text">Lỗi khởi động hệ thống</div>
+                        <div style="margin-top: 10px; font-size: 1em;">${error.message}</div>
+                        <div style="margin-top: 20px; font-size: 0.9em;">Vui lòng kiểm tra:</div>
+                        <div style="margin-top: 10px; font-size: 0.9em;">
+                            • Camera đã được cấp quyền?<br>
+                            • Backend API đã chạy chưa?
+                        </div>
+                    </div>
+                `;
+            }
+        }
+        
+        function renderVideo() {
+            if (!video.srcObject) return;
+            
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            
+            if (recognizedPerson && lastFaceLocation) {
+                drawFaceBox(lastFaceLocation, recognizedPerson);
+            }
+            
+            updateFPS();
+            renderAnimationId = requestAnimationFrame(renderVideo);
+        }
+        
+        function startRecognition() {
+            if (recognitionInterval) clearInterval(recognitionInterval);
+            recognitionInterval = setInterval(recognizeFaces, 800); // Nhận diện mỗi 0.8 giây
+        }
+        
+        async function recognizeFaces() {
+            if (!video.srcObject || isRecognizing) return;
+            
+            isRecognizing = true;
+            
+            try {
+                const smallCanvas = document.createElement('canvas');
+                smallCanvas.width = 320;
+                smallCanvas.height = 240;
+                const smallCtx = smallCanvas.getContext('2d');
+                smallCtx.drawImage(video, 0, 0, 320, 240);
+                
+                const imageData = smallCanvas.toDataURL('image/jpeg', 0.7);
+                
+                // ✅ THRESHOLD MỚI: 0.45 (nghiêm ngặt hơn)
+                const response = await fetch(`${API_URL}/recognize`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        image: imageData,
+                        threshold: 0.45
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.name) {
+                    recognizedPerson = data.name;
+                    
+                    updateStatus(data.name, data.confidence, data.matched_photos);
+                    
+                    if (data.location) {
+                        lastFaceLocation = data.location;
+                    }
+                    
+                    // Tự động chấm công
+                    await autoCheckIn(data.name);
+                } else {
+                    recognizedPerson = null;
+                    lastFaceLocation = null;
+                    updateStatus(null);
+                }
+            } catch (error) {
+                console.error('Lỗi nhận diện:', error);
+                updateStatus(null);
+            } finally {
+                isRecognizing = false;
+            }
+        }
+        
+        function updateStatus(name, confidence, matchedPhotos) {
+            const statusText = document.getElementById('statusText');
+            const statusDetail = document.getElementById('statusDetail');
+            
+            if (name) {
+                statusText.innerHTML = `👋 Xin chào, <strong>${name}</strong>!`;
+                //statusDetail.innerHTML = `Độ tin cậy: ${(confidence * 100).toFixed(1)}% (${matchedPhotos} ảnh khớp)`;
+                statusDetail.innerHTML = ``;
+                statusText.style.color = '#48bb78';
+            } else {
+                statusText.innerHTML = '🔍 Đang quét...';
+                statusDetail.innerHTML = 'Hãy đứng trước camera';
+                statusText.style.color = 'white';
+            }
+        }
+        
+        function drawFaceBox(location, name) {
+            const [top, right, bottom, left] = location;
+            const scaleX = canvas.width / 320;
+            const scaleY = canvas.height / 240;
+            
+            // Vẽ khung xanh lá
+            ctx.strokeStyle = '#48bb78';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(
+                left * scaleX,
+                top * scaleY,
+                (right - left) * scaleX,
+                (bottom - top) * scaleY
+            );
+            
+            // Vẽ tên
+            ctx.fillStyle = '#48bb78';
+            ctx.font = 'bold 24px Arial';
+            const textWidth = ctx.measureText(name).width;
+            ctx.fillRect(
+                left * scaleX,
+                top * scaleY - 35,
+                textWidth + 20,
+                35
+            );
+            ctx.fillStyle = 'white';
+            ctx.fillText(name, left * scaleX + 10, top * scaleY - 10);
+        }
+        
+        async function autoCheckIn(name) {
+            const cooldownSeconds = 5;
+            
+            // Kiểm tra cooldown phía frontend
+            if (lastAttendanceTime[name]) {
+                const now = new Date();
+                const diffSeconds = (now - lastAttendanceTime[name]) / 1000;
+                
+                if (diffSeconds < cooldownSeconds) {
+                    console.log(`⏳ [${name}] Còn ${Math.ceil(cooldownSeconds - diffSeconds)}s nữa`);
+                    return;
+                }
+            }
+            
+            try {
+                const response = await fetch(`${API_URL}/attendance`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: name,
+                        is_auto: true
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    console.log(`⏳ Backend: ${data.message || 'Lỗi chấm công'}`);
+                    return;
+                }
+                
+                if (data.success) {
+                    lastAttendanceTime[name] = new Date();
+                    showAttendanceToast(name);
+                    console.log(`✅ Chấm công thành công: ${name} lúc ${new Date().toLocaleTimeString('vi-VN')}`);
+                } else {
+                    console.log(`⚠️ ${data.message || 'Lỗi không xác định'}`);
+                }
+                
+            } catch (error) {
+                console.error('❌ Lỗi kết nối API chấm công:', error.message);
+            }
+        }
+        
+        function showAttendanceToast(name) {
+            const toast = document.getElementById('attendanceToast');
+            const toastName = document.getElementById('toastName');
+            const toastTime = document.getElementById('toastTime');
+            
+            toastName.textContent = name;
+            toastTime.textContent = `Chấm công lúc ${new Date().toLocaleTimeString('vi-VN')}`;
+            
+            toast.classList.add('show');
+            
+            const statusText = document.getElementById('statusText');
+            statusText.classList.add('success-animation');
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+                statusText.classList.remove('success-animation');
+            }, 3000);
+        }
+        
+        // Cleanup khi đóng trang
+        window.addEventListener('beforeunload', () => {
+            if (video.srcObject) {
+                video.srcObject.getTracks().forEach(track => track.stop());
+            }
+            if (recognitionInterval) {
+                clearInterval(recognitionInterval);
+            }
+            if (renderAnimationId) {
+                cancelAnimationFrame(renderAnimationId);
+            }
+        });
+        
+        // Tự động khởi động
+        window.addEventListener('DOMContentLoaded', () => {
+            startSystem();
+        });
+        
+        // Ngăn right-click
+        document.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+        });
+        
+        // Ngăn F12
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && e.key === 'I')) {
+                e.preventDefault();
+            }
+        });
+    </script>
+</body>
+</html>

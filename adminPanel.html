@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Quản lý nhân viên</title>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+        
+        .api-status {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+        
+        .api-status.online {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+        
+        .api-status.offline {
+            background: #fed7d7;
+            color: #742a2a;
+        }
+        
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            padding: 30px;
+        }
+        
+        .video-section {
+            position: relative;
+        }
+        
+        #video {
+            width: 100%;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        #canvas {
+            display: none;
+        }
+        
+        .controls {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+        }
+        
+        button {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        
+        .btn-primary:hover:not(:disabled) {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+        
+        .btn-success {
+            background: #48bb78;
+            color: white;
+        }
+        
+        .btn-success:hover:not(:disabled) {
+            background: #38a169;
+            transform: translateY(-2px);
+        }
+        
+        .btn-danger {
+            background: #f56565;
+            color: white;
+        }
+        
+        .btn-danger:hover:not(:disabled) {
+            background: #e53e3e;
+            transform: translateY(-2px);
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+        
+        .card {
+            background: #f7fafc;
+            border-radius: 12px;
+            padding: 20px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .card h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+        
+        .input-group {
+            margin-bottom: 15px;
+        }
+        
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #4a5568;
+            font-weight: 600;
+        }
+        
+        .input-group input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 1em;
+        }
+        
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .input-group input:disabled {
+            background: #f0f0f0;
+            cursor: not-allowed;
+        }
+        
+        .capture-status {
+            background: #e6fffa;
+            border: 2px solid #38b2ac;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            text-align: center;
+            display: none;
+        }
+        
+        .capture-status.active {
+            display: block;
+            animation: slideDown 0.3s ease;
+        }
+        
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .capture-status-title {
+            font-weight: 600;
+            color: #234e52;
+            margin-bottom: 5px;
+        }
+        
+        .capture-status-name {
+            color: #667eea;
+            font-size: 1.1em;
+            font-weight: 700;
+        }
+        
+        .capture-status-count {
+            font-size: 0.9em;
+            color: #2c7a7b;
+            margin-top: 8px;
+        }
+        
+        .capture-status-count span {
+            font-weight: 700;
+            font-size: 1.3em;
+            color: #38b2ac;
+        }
+        
+        .upload-area {
+            border: 2px dashed #cbd5e0;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .upload-area:hover {
+            border-color: #667eea;
+            background: #f7fafc;
+        }
+        
+        .preview-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .preview-item {
+            position: relative;
+            width: 80px;
+            height: 80px;
+        }
+        
+        .preview-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 6px;
+            border: 2px solid #e2e8f0;
+        }
+        
+        .preview-item .remove-btn {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            width: 24px;
+            height: 24px;
+            background: #f56565;
+            color: white;
+            border: 2px solid white;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        
+        .register-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .register-buttons button {
+            flex: 1;
+        }
+        
+        .photo-badge {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.85em;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+        
+        #employeeList {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .employee-item {
+            background: white;
+            padding: 12px;
+            margin-bottom: 8px;
+            border-radius: 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .employee-info {
+            display: flex;
+            align-items: center;
+            flex: 1;
+        }
+        
+        .employee-item button {
+            padding: 8px 15px;
+            font-size: 0.85em;
+            min-width: 60px;
+            max-width: 80px;
+            flex: none;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 2em;
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            color: #718096;
+            font-size: 0.9em;
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .mode-indicator {
+            background: #faf089;
+            color: #744210;
+            padding: 10px 20px;
+            text-align: center;
+            font-weight: 600;
+            font-size: 0.95em;
+        }
+        
+        .flash-effect {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: white;
+            opacity: 0;
+            pointer-events: none;
+            border-radius: 15px;
+        }
+        
+        .flash-effect.active {
+            animation: flash 0.3s ease;
+        }
+        
+        @keyframes flash {
+            0%, 100% { opacity: 0; }
+            50% { opacity: 0.8; }
+        }
+        
+        @media (max-width: 768px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+            .stats-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔐 ADMIN PANEL - Quản lý nhân viên</h1>
+            <p>Đăng ký và quản lý danh sách nhân viên</p>
+            <div id="apiStatus" class="api-status offline">🔴 Đang kết nối API...</div>
+        </div>
+        
+        
+        <div style="padding: 30px;">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="totalEmployees">0</div>
+                    <div class="stat-label">Tổng nhân viên</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="totalPhotos">0</div>
+                    <div class="stat-label">Tổng ảnh</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="todayAttendance">0</div>
+                    <div class="stat-label">Đã chấm công hôm nay</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="totalRecords">0</div>
+                    <div class="stat-label">Tổng bản ghi</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="content">
+            <div class="video-section">
+                <video id="video" autoplay muted playsinline></video>
+                <canvas id="canvas"></canvas>
+                <div class="flash-effect" id="flashEffect"></div>
+                
+                <div class="controls">
+                    <button id="startBtn" class="btn-primary" onclick="startVideo()">🎥 Bật Camera</button>
+                    <button id="stopBtn" class="btn-danger" onclick="stopVideo()" disabled>⏹️ Tắt Camera</button>
+                </div>
+            </div>
+            
+            <div class="info-section">
+                <div class="card">
+                    <h3>👤 Đăng ký / Thêm ảnh nhân viên</h3>
+                    
+                    <div class="input-group">
+                        <label for="employeeName">Tên nhân viên:</label>
+                        <input type="text" id="employeeName" placeholder="Nhập tên để bắt đầu">
+                        <div style="margin-top: 5px; font-size: 0.85em; color: #718096;">
+                            💡 Nhập tên MỚI để đăng ký, hoặc tên CŨ để thêm ảnh
+                        </div>
+                    </div>
+                    
+                    <div class="capture-status" id="captureStatus">
+                        <div class="capture-status-title">
+                            📸 Đang thêm ảnh cho: <span class="capture-status-name" id="currentEmployeeName"></span>
+                        </div>
+                        <div class="capture-status-count">
+                            Đã thêm: <span id="capturedCount">0</span> ảnh
+                        </div>
+                    </div>
+                    
+                    <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+                        <div>📁 Nhấn để chọn ảnh (có thể chọn nhiều file)</div>
+                        <div style="font-size: 0.9em; color: #718096; margin-top: 5px;">
+                            Hỗ trợ: JPG, PNG, JPEG - Giữ Ctrl/Cmd để chọn nhiều file
+                        </div>
+                        <input type="file" id="fileInput" accept="image/*" multiple style="display: none" onchange="handleFileSelect(event)">
+                        <div class="preview-container" id="previewContainer"></div>
+                    </div>
+                    
+                    <div class="register-buttons">
+                        <button class="btn-primary" onclick="registerFaceFromCamera()" id="captureBtn">📸 Chụp từ Camera</button>
+                        <button class="btn-primary" onclick="registerFaceFromFiles()" id="registerFileBtn" disabled>💾 Lưu File đã chọn</button>
+                    </div>
+                    
+                    <div class="register-buttons" style="margin-top: 10px;">
+                        <button class="btn-success" onclick="finishCapture()" id="finishBtn" style="display: none;">✅ Hoàn tất</button>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h3>📋 Danh sách nhân viên</h3>
+                    <div id="employeeList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:5000/api';
+        
+        let video = document.getElementById('video');
+        let canvas = document.getElementById('canvas');
+        let ctx = canvas.getContext('2d');
+        let uploadedImages = [];
+        let renderAnimationId = null;
+        
+        // Biến quản lý chế độ chụp liên tiếp
+        let currentCaptureName = '';
+        let capturedPhotosCount = 0;
+        let isCapturing = false;
+        
+        async function checkAPIStatus() {
+            try {
+                const response = await fetch(`${API_URL}/health`);
+                const data = await response.json();
+                
+                const statusEl = document.getElementById('apiStatus');
+                if (response.ok) {
+                    statusEl.className = 'api-status online';
+                    statusEl.innerHTML = `🟢 API Online - ${data.registered_employees} nhân viên, ${data.total_photos} ảnh`;
+                } else {
+                    throw new Error('API không phản hồi');
+                }
+            } catch (error) {
+                const statusEl = document.getElementById('apiStatus');
+                statusEl.className = 'api-status offline';
+                statusEl.innerHTML = '🔴 API Offline - Vui lòng khởi động backend';
+                console.error('API Error:', error);
+            }
+        }
+        
+        async function loadEmployeeList() {
+            try {
+                const response = await fetch(`${API_URL}/employees`);
+                const data = await response.json();
+                
+                const list = document.getElementById('employeeList');
+                list.innerHTML = '';
+                
+                if (data.employees.length === 0) {
+                    list.innerHTML = '<div style="text-align: center; color: #718096; padding: 20px;">Chưa có nhân viên nào</div>';
+                    return;
+                }
+                
+                data.employees.forEach(emp => {
+                    const item = document.createElement('div');
+                    item.className = 'employee-item';
+                    item.innerHTML = `
+                        <div class="employee-info">
+                            <span style="font-weight: 600;">${emp.name}</span>
+                            <span class="photo-badge">📸 ${emp.photo_count} ảnh</span>
+                        </div>
+                        <button class="btn-danger" onclick="deleteEmployee('${emp.name}')">Xóa</button>
+                    `;
+                    list.appendChild(item);
+                });
+            } catch (error) {
+                console.error('Lỗi tải danh sách:', error);
+            }
+        }
+        
+        function handleFileSelect(event) {
+            const files = Array.from(event.target.files);
+            uploadedImages = [];
+            const previewContainer = document.getElementById('previewContainer');
+            previewContainer.innerHTML = '';
+            
+            if (files.length === 0) {
+                document.getElementById('registerFileBtn').disabled = true;
+                return;
+            }
+            
+            files.forEach((file, index) => {
+                if (file.type.startsWith('image/')) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        uploadedImages.push(e.target.result);
+                        
+                        const previewItem = document.createElement('div');
+                        previewItem.className = 'preview-item';
+                        previewItem.innerHTML = `
+                            <img src="${e.target.result}" alt="Preview ${index + 1}">
+                            <div class="remove-btn" onclick="removeImage(${index})">×</div>
+                        `;
+                        previewContainer.appendChild(previewItem);
+                        
+                        document.getElementById('registerFileBtn').disabled = false;
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+        }
+        
+        function removeImage(index) {
+            uploadedImages.splice(index, 1);
+            document.getElementById('fileInput').value = '';
+            
+            const previewContainer = document.getElementById('previewContainer');
+            previewContainer.innerHTML = '';
+            
+            uploadedImages.forEach((img, idx) => {
+                const previewItem = document.createElement('div');
+                previewItem.className = 'preview-item';
+                previewItem.innerHTML = `
+                    <img src="${img}" alt="Preview ${idx + 1}">
+                    <div class="remove-btn" onclick="removeImage(${idx})">×</div>
+                `;
+                previewContainer.appendChild(previewItem);
+            });
+            
+            if (uploadedImages.length === 0) {
+                document.getElementById('registerFileBtn').disabled = true;
+            }
+        }
+        
+        function startCaptureMode(name) {
+            currentCaptureName = name;
+            capturedPhotosCount = 0;
+            isCapturing = true;
+            
+            document.getElementById('currentEmployeeName').textContent = name;
+            document.getElementById('capturedCount').textContent = '0';
+            document.getElementById('captureStatus').classList.add('active');
+            document.getElementById('finishBtn').style.display = 'block';
+            document.getElementById('employeeName').disabled = true;
+            document.getElementById('captureBtn').textContent = '📸 Chụp thêm ảnh';
+        }
+        
+        function finishCapture() {
+            if (capturedPhotosCount === 0) {
+                alert('⚠️ Bạn chưa thêm ảnh nào! Hãy chụp hoặc upload ít nhất 1 ảnh.');
+                return;
+            }
+            
+            const msg = `✅ Hoàn tất! Đã thêm ${capturedPhotosCount} ảnh cho "${currentCaptureName}"`;
+            alert(msg);
+            
+            resetCaptureMode();
+            loadEmployeeList();
+            loadStats();
+            checkAPIStatus();
+        }
+        
+        function resetCaptureMode() {
+            currentCaptureName = '';
+            capturedPhotosCount = 0;
+            isCapturing = false;
+            uploadedImages = [];
+            
+            document.getElementById('employeeName').value = '';
+            document.getElementById('employeeName').disabled = false;
+            document.getElementById('captureStatus').classList.remove('active');
+            document.getElementById('finishBtn').style.display = 'none';
+            document.getElementById('captureBtn').textContent = '📸 Chụp từ Camera';
+            document.getElementById('fileInput').value = '';
+            document.getElementById('previewContainer').innerHTML = '';
+            document.getElementById('registerFileBtn').disabled = true;
+        }
+        
+        async function registerFaceFromCamera() {
+            let name = document.getElementById('employeeName').value.trim();
+            
+            // Nếu chưa ở chế độ chụp liên tiếp, bắt đầu chế độ này
+            if (!isCapturing) {
+                if (!name) {
+                    alert('Vui lòng nhập tên nhân viên!');
+                    return;
+                }
+                startCaptureMode(name);
+            } else {
+                // Đang ở chế độ chụp liên tiếp, dùng tên hiện tại
+                name = currentCaptureName;
+            }
+            
+            if (!video.srcObject) {
+                alert('Vui lòng bật camera trước!');
+                return;
+            }
+            
+            const btn = document.getElementById('captureBtn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<div class="loading-spinner"></div> Đang lưu...';
+            btn.disabled = true;
+            
+            try {
+                // Hiệu ứng flash
+                const flashEffect = document.getElementById('flashEffect');
+                flashEffect.classList.add('active');
+                setTimeout(() => flashEffect.classList.remove('active'), 300);
+                
+                const tempCanvas = document.createElement('canvas');
+                tempCanvas.width = video.videoWidth;
+                tempCanvas.height = video.videoHeight;
+                const tempCtx = tempCanvas.getContext('2d');
+                tempCtx.drawImage(video, 0, 0);
+                const imageData = tempCanvas.toDataURL('image/jpeg', 0.9);
+                
+                const response = await fetch(`${API_URL}/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: name,
+                        image: imageData
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    capturedPhotosCount++;
+                    document.getElementById('capturedCount').textContent = capturedPhotosCount;
+                    
+                    // Hiển thị thông báo ngắn gọn
+                    const statusEl = document.getElementById('captureStatus');
+                    statusEl.style.background = '#c6f6d5';
+                    setTimeout(() => {
+                        statusEl.style.background = '#e6fffa';
+                    }, 500);
+                } else {
+                    alert(`❌ ${data.error}`);
+                }
+            } catch (error) {
+                alert('❌ Lỗi: ' + error.message);
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+        
+        async function registerFaceFromFiles() {
+            let name = document.getElementById('employeeName').value.trim();
+            
+            // Nếu chưa ở chế độ chụp liên tiếp, bắt đầu chế độ này
+            if (!isCapturing) {
+                if (!name) {
+                    alert('Vui lòng nhập tên nhân viên!');
+                    return;
+                }
+                startCaptureMode(name);
+            } else {
+                // Đang ở chế độ chụp liên tiếp, dùng tên hiện tại
+                name = currentCaptureName;
+            }
+            
+            if (uploadedImages.length === 0) {
+                alert('Vui lòng chọn ít nhất 1 ảnh!');
+                return;
+            }
+            
+            const btn = document.getElementById('registerFileBtn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<div class="loading-spinner"></div> Đang xử lý...';
+            btn.disabled = true;
+            
+            let successCount = 0;
+            let failCount = 0;
+            
+            try {
+                for (let i = 0; i < uploadedImages.length; i++) {
+                    try {
+                        const response = await fetch(`${API_URL}/register`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                name: name,
+                                image: uploadedImages[i]
+                            })
+                        });
+                        
+                        if (response.ok) {
+                            successCount++;
+                            capturedPhotosCount++;
+                            document.getElementById('capturedCount').textContent = capturedPhotosCount;
+                        } else {
+                            failCount++;
+                        }
+                        
+                        // Cập nhật progress
+                        btn.innerHTML = `<div class="loading-spinner"></div> ${i + 1}/${uploadedImages.length}`;
+                        
+                    } catch (error) {
+                        failCount++;
+                    }
+                }
+                
+                // Hiển thị kết quả
+                if (failCount === 0) {
+                    // Hiệu ứng thành công
+                    const statusEl = document.getElementById('captureStatus');
+                    statusEl.style.background = '#c6f6d5';
+                    setTimeout(() => {
+                        statusEl.style.background = '#e6fffa';
+                    }, 500);
+                } else {
+                    alert(`⚠️ Hoàn tất: ${successCount} ảnh thành công, ${failCount} ảnh thất bại`);
+                }
+                
+                // Reset file input
+                uploadedImages = [];
+                document.getElementById('fileInput').value = '';
+                document.getElementById('previewContainer').innerHTML = '';
+                
+            } catch (error) {
+                alert('❌ Lỗi kết nối API: ' + error.message);
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = true;
+            }
+        }
+        
+        async function deleteEmployee(name) {
+            if (!confirm(`Xóa nhân viên: ${name}?\n(Sẽ xóa TẤT CẢ ảnh của người này)`)) return;
+            
+            try {
+                const response = await fetch(`${API_URL}/employees/${encodeURIComponent(name)}`, {
+                    method: 'DELETE'
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    alert('✅ ' + data.message);
+                    loadEmployeeList();
+                    loadStats();
+                    checkAPIStatus();
+                } else {
+                    alert('❌ ' + data.error);
+                }
+            } catch (error) {
+                alert('❌ Lỗi: ' + error.message);
+            }
+        }
+        
+        async function startVideo() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        width: { ideal: 640 },
+                        height: { ideal: 480 }
+                    } 
+                });
+                video.srcObject = stream;
+                
+                video.addEventListener('loadedmetadata', () => {
+                    canvas.width = video.videoWidth;
+                    canvas.height = video.videoHeight;
+                    renderVideo();
+                });
+                
+                document.getElementById('startBtn').disabled = true;
+                document.getElementById('stopBtn').disabled = false;
+            } catch (error) {
+                alert('Không thể truy cập camera: ' + error.message);
+            }
+        }
+        
+        function stopVideo() {
+            if (video.srcObject) {
+                video.srcObject.getTracks().forEach(track => track.stop());
+                video.srcObject = null;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                if (renderAnimationId) {
+                    cancelAnimationFrame(renderAnimationId);
+                }
+            }
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('stopBtn').disabled = true;
+            
+            // Reset chế độ chụp nếu đang active
+            if (isCapturing) {
+                if (confirm('Bạn đang trong quá trình thêm ảnh. Tắt camera sẽ kết thúc quá trình này. Tiếp tục?')) {
+                    resetCaptureMode();
+                } else {
+                    // Không tắt camera, bật lại
+                    startVideo();
+                }
+            }
+        }
+        
+        function renderVideo() {
+            if (!video.srcObject) return;
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            renderAnimationId = requestAnimationFrame(renderVideo);
+        }
+        
+        async function loadStats() {
+            try {
+                const response = await fetch(`${API_URL}/stats`);
+                const data = await response.json();
+                
+                document.getElementById('totalEmployees').textContent = data.total_employees;
+                document.getElementById('totalPhotos').textContent = data.total_photos;
+                document.getElementById('todayAttendance').textContent = data.today_attendance;
+                document.getElementById('totalRecords').textContent = data.total_records;
+            } catch (error) {
+                console.error('Lỗi tải dữ liệu:', error);
+            }
+        }
+        
+        // Drag & Drop support
+        const uploadArea = document.getElementById('uploadArea');
+        
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.style.borderColor = '#667eea';
+            uploadArea.style.background = '#f0f4ff';
+        });
+        
+        uploadArea.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            uploadArea.style.borderColor = '#cbd5e0';
+            uploadArea.style.background = '';
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.style.borderColor = '#cbd5e0';
+            uploadArea.style.background = '';
+            
+            const files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'));
+            if (files.length > 0) {
+                const fileInput = document.getElementById('fileInput');
+                const dataTransfer = new DataTransfer();
+                files.forEach(file => dataTransfer.items.add(file));
+                fileInput.files = dataTransfer.files;
+                handleFileSelect({ target: fileInput });
+            }
+        });
+        
+        window.addEventListener('beforeunload', () => {
+            stopVideo();
+        });
+        
+        window.addEventListener('DOMContentLoaded', () => {
+            checkAPIStatus();
+            loadEmployeeList();
+            loadStats();
+            setInterval(checkAPIStatus, 30000);
+            setInterval(loadStats, 10000);
+        });
+    </script>
+</body>
+</html>
